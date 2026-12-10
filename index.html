@@ -1,0 +1,348 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Great Plains Fear Model</title>
+<meta name="theme-color" content="#1f6f5c">
+<script>/* ?biome=plains+desert opens the two-biome ecotone page (1.20.0) */ if (/[?&]biome=plains(\+|%2B|%20| )desert/i.test(location.search)) location.replace('./ecotone.html');</script>
+<style>
+  :root {
+    --bg: #f3f5f1; --fg: #17231f; --muted: #55655e; --line: rgba(23,35,31,0.28);
+    --panel: #ffffff; --accent: #a8420a; --fear: #d9480f; --ok: #1f6f5c;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1a1c; --fg: #e8efe9; --muted: #9fb0a8; --line: rgba(255,255,255,0.28);
+      --panel: #16262a; --accent: #ffb84d; --fear: #ff8a4c; --ok: #6fd3b5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1a1c; --fg: #e8efe9; --muted: #9fb0a8; --line: rgba(255,255,255,0.28);
+    --panel: #16262a; --accent: #ffb84d; --fear: #ff8a4c; --ok: #6fd3b5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--fg); overflow-x: hidden;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 16px; margin: 0; }
+  h3 { font-size: 15px; margin: 0 0 6px; }
+  h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 4px; }
+  p { margin: 6px 0; }
+  code { font: 12px ui-monospace, monospace; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  #amz-legend { padding: 0 12px 4px; }
+  #arc-panel, #arc-legend, #riv-panel, #des-panel, #des-legend, #mg-panel, #mg-legend, #te-panel, #te-legend { padding: 0 16px 4px; }
+  .arc-bar { display: inline-block; width: 90px; height: 8px; border: 1px solid var(--line); border-radius: 4px; vertical-align: -1px; overflow: hidden; }
+  .arc-bar i { display: block; height: 100%; background: #9ac0ee; }
+  .amz-lg { margin-right: 10px; display: inline-block; max-width: 100%; } /* no nowrap: a long mangrove item wraps inside its box at 320 px (v1.18 QA F2) */
+  .amz-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  #bar { padding: 10px 16px 6px; }
+  #bar .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+  #ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, .lmk { font: inherit; font-size: 13px; min-height: 34px; padding: 4px 10px; color: var(--fg);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; max-width: 100%; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button:focus-visible, select:focus-visible, .lmk:focus-visible, input:focus-visible, summary:focus-visible, #map:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 1px; }
+  #v3 canvas:focus-visible { outline: 3px solid var(--accent) !important; outline-offset: -3px; } /* view3d sets outline:none inline */
+  [hidden] { display: none !important; } /* a class that sets display must not override the hidden attribute */
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; } /* wraps at phone widths (the six biome buttons were 450 px wide) */
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; }
+  .gs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .wind { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; }
+  .wind input { flex: 1 1 80px; min-width: 60px; accent-color: var(--accent); }
+  .wind output { min-width: 5.5em; font-variant-numeric: tabular-nums; }
+  #noise { font-size: 12px; }
+  #msg3d { color: var(--accent); font-size: 12px; }
+  #lm { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .lmk { text-decoration: none; display: inline-flex; align-items: center; }
+  #status { font-size: 12px; color: var(--muted); padding: 2px 16px 8px; font-variant-numeric: tabular-nums; }
+  #dyn-note { padding: 0 16px 8px; }
+  #pop-chart { display: block; width: 100%; height: 140px; }
+
+  #layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 0 16px 16px; align-items: start; }
+  #stage { position: relative; height: calc(100vh - 190px); min-height: 440px; border: 1px solid var(--line);
+    background: var(--panel); overflow: hidden; min-width: 0; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #v3 { position: absolute; inset: 0; display: none; }
+  /* bottom-right only: render.js keeps the legend and scale bar at bottom-left */
+  #mini { position: absolute; right: 8px; bottom: 8px; width: 160px; height: 160px; border: 1px solid var(--line); cursor: crosshair; }
+  /* top-right only: the minimap is bottom-right, the legend and scale bar bottom-left, the readout top-left */
+  #zoomctl { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+  #zoomctl button { min-height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
+  #zoom { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 120px; margin: 2px 0; accent-color: var(--accent); }
+  @media (max-width: 560px) {
+    #zoomctl { flex-direction: row; top: 6px; right: 6px; max-width: calc(100% - 12px); }
+    #zoom { writing-mode: horizontal-tb; direction: ltr; width: 90px; height: 24px; margin: 0 2px; }
+    #zoom-out { order: 0; } #zoom { order: 1; } #zoom-in { order: 2; } #zoom-sel { order: 3; } /* - slider + : whole frame to closest, left to right */
+  }
+  #side { min-width: 0; max-height: calc(100vh - 190px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+  .card > h2, details > summary { font-size: 14px; margin: 0 0 6px; font-weight: 600; }
+  details > summary { cursor: pointer; margin: 0; }
+  details[open] > summary { margin-bottom: 8px; }
+  .relief { flex: 0 1 180px; }
+  #disclaimer { margin: 0 16px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  #disclaimer > details > summary { padding: 8px 12px; font-size: 13px; color: var(--muted); }
+  #disclaimer > details[open] > summary { color: var(--fg); border-bottom: 1px solid var(--line); margin-bottom: 0; }
+  #honesty-body { padding: 4px 16px 12px; max-width: 110ch; }
+  #honesty-body ul { padding-left: 18px; margin: 4px 0; }
+  #honesty-body li { margin: 4px 0; }
+
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0 0 8px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  .inl { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .note { min-height: 1.4em; color: var(--ok); font-size: 12px; margin: 2px 0; }
+  .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
+  .tag.src { color: var(--ok); border-color: var(--ok); }
+  .rows, .cites, #dom-log { list-style: none; padding: 0; margin: 0; }
+  .rows li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 34px; gap: 8px; align-items: center; padding: 1px 0; }
+  .rows .nm { overflow-wrap: anywhere; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--fear); }
+  .bar.wide { display: inline-block; width: 110px; vertical-align: middle; }
+  .bar.fear { position: relative; overflow: visible; }
+  .bar.fear i { border-radius: 4px; }
+  .bar.fear::before, .bar.fear::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg); opacity: 0.7; }
+  .bar.fear::before { left: calc(var(--alert) - 1px); }
+  .bar.fear::after { left: calc(var(--flee) - 1px); }
+  .cites li { margin: 3px 0; font-size: 12px; overflow-wrap: anywhere; }
+  #fear-chart { display: block; width: 100%; height: 150px; }
+  .lg-row { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+  .lg-row > svg { flex: 0 0 56px; color: var(--fg); }
+  .ramp { flex: 0 0 56px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
+  .lgi-row { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+  .lgi { display: inline-flex; align-items: center; gap: 5px; }
+  .lgi i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+  #dom-log { max-height: 220px; overflow-y: auto; }
+  #dom-log li { padding: 2px 0; border-bottom: 1px solid var(--line); }
+
+  @media (max-width: 900px) {
+    #layout { grid-template-columns: minmax(0, 1fr); }
+    #stage { height: 62vh; min-height: 340px; max-height: 560px; }
+    #side { max-height: none; overflow: visible; }
+  }
+  @media (max-width: 560px) {
+    #mini { width: 110px !important; height: 110px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+
+<header id="bar">
+  <div class="title">
+    <h1><span id="biome-tag">Great Plains</span> Fear Model <span id="version" class="muted small" title="Release version"></span></h1>
+    <span class="muted small">A toy model of how alarm information could spread. <span id="terrain-sub" hidden>Procedural terrain, wildlife only.</span></span>
+  </div>
+  <div id="ctl">
+    <button id="playpause" type="button" aria-pressed="false">Pause</button>
+    <span class="seg" role="group" aria-label="Speed">
+      <button id="sp1" type="button" aria-pressed="true">1×</button><button id="sp4" type="button" aria-pressed="false">4×</button>
+    </span>
+    <label class="wind" for="wind">Wind at 10 m
+      <input id="wind" type="range" min="0" max="12" step="0.1" value="3.6">
+      <output id="windv" for="wind">3.6 m/s</output>
+    </label>
+    <span id="noise" class="muted"></span>
+    <span class="seg" id="tod-seg" role="group" aria-label="Reef time of day" hidden title="Reef clock: sets the time of day now; the clock then runs at simulation speed. Day fish shelter at night, night fish by day, and grunts migrate to the seagrass after dusk.">
+      <button id="tod-day" type="button" aria-pressed="false">Day</button><button id="tod-dusk" type="button" aria-pressed="false">Dusk</button><button id="tod-night" type="button" aria-pressed="false">Night</button>
+    </span>
+    <span class="seg" role="group" aria-label="LiDAR product">
+      <button id="m-dsm" type="button" aria-pressed="true" title="Surface including vegetation">DSM</button><button id="m-chm" type="button" aria-pressed="false" title="Vegetation height only">CHM</button>
+    </span>
+    <span class="seg" role="group" aria-label="View">
+      <button id="d2" type="button" aria-pressed="true">2-D</button><button id="d3" type="button" aria-pressed="false">3-D</button>
+    </span>
+    <span class="seg" role="group" aria-label="3-D look">
+      <button id="lk-nat" type="button" aria-pressed="true" title="3-D: sky, shadows, grass, shrubs and animal figures (an illustrative rendering)">Natural</button><button id="lk-data" type="button" aria-pressed="false" title="3-D: the modelled vegetation height in the data colour ramp, animals as markers">Data colours</button>
+    </span>
+    <label class="wind relief" for="relief" id="relief-l" hidden title="3-D vertical exaggeration. 1× is true scale.">Relief
+      <input id="relief" type="range" min="1" max="5" step="0.5" value="1">
+      <output id="reliefv" for="relief">1×</output>
+    </label>
+    <span id="msg3d" role="status"></span>
+    <select id="scen" aria-label="Scenario"></select>
+    <button id="run" type="button">Run</button>
+    <button id="reset" type="button">Reset</button>
+    <label class="inl small" title="Arcs (2-D) and lines (3-D) from each animal that called to each animal it alarmed, shown when the sound arrives and fading over 3 s"><input type="checkbox" id="links" checked> Alarm links</label>
+    <label class="inl small" id="outlines-label" hidden title="Amazon 2-D map: outline each mixed-species flock territory (tf-1, tf-2 terra firme; fp-1, fp-2 floodplain), the tamarin group range and the floodplain edge"><input type="checkbox" id="outlines" checked> Territories</label>
+    <label class="inl small" id="arc-outlines-label" hidden title="Arctic 2-D map: outline each snowy-owl nest and the goose colony (geese nest more successfully near the owls, Tremblay 1997, Bêty 2001)"><input type="checkbox" id="arc-outlines" checked> Owl nests and goose colony</label>
+    <label class="inl small" id="arc-xray-label" hidden title="Arctic 3-D: make the snow see-through so the lemmings under it, and the tunnels, show"><input type="checkbox" id="arc-xray"> Snow X-ray (3-D)</label>
+    <label class="inl small" id="arc-dir-label" hidden title="A labelled hypothesis, off by default: a fox that pounces along its favoured compass direction (Červený et al. 2011) succeeds more often. The counts for the favoured and other directions show next to it."><input type="checkbox" id="arc-dir"> Directional pounce (hypothesis, Červený et al. 2011)</label>
+    <span class="muted small" id="arc-dir-out" hidden role="status"></span>
+    <label class="inl small" id="arc-phase-label" hidden title="Lemming cycle phase. Unchecked: a lemming peak (default). Checked: a crash: about 70% of lemmings are away and foxes and jaegers turn onto the nests (direction from Bêty et al. 2002; the multipliers are illustrative)"><input type="checkbox" id="arc-phase"> Lemming crash (default: peak)</label>
+    <label class="wind" for="riv-stage" id="riv-stage-label" hidden title="River stage (discharge) factor, 0.5× to 2×: channel velocities scale with it, backwaters stay slack. A higher stage carries a cue away faster (RIVER-PLAN §5 item 9).">River stage
+      <input id="riv-stage" type="range" min="0.5" max="2" step="0.1" value="1">
+      <output id="riv-stagev" for="riv-stage">1.0×</output>
+    </label>
+    <label class="inl small" id="riv-learn-label" hidden title="A labelled hypothesis, off by default: a fish that is not an ostariophysan (bluegill, yellow perch, johnny darter) has learned the sympatric minnows' alarm cue and answers it. Off, it ignores the cue (Wisenden 2023: pumpkinseed and stickleback ignored shiner cue); on, it answers (Pollock 2003, Chivers 2002)."><input type="checkbox" id="riv-learn"> Learned cue recognition (hypothesis: Pollock 2003, Chivers 2002)</label>
+    <label class="inl small" id="riv-turbchem-label" hidden title="A labelled hypothesis, off by default: in turbid water fish have less visual information, so they answer a chemical alarm cue more strongly (and in clear water less). Direction from Hartman &amp; Abrahams 2000 as reported in Ferrari, Wisenden &amp; Chivers 2010 and Wisenden &amp; Chivers 2006, a laboratory result; the size of the effect is illustrative; it is neutral at 100 NTU (the most turbid) and mutes the response in clearer water, also at the default 25 NTU."><input type="checkbox" id="riv-turbchem"> Turbid water: stronger cue response (hypothesis: Hartman &amp; Abrahams 2000)</label>
+    <label class="inl small" id="sav-risk-label" hidden title="A labelled hypothesis, off by default: waterholes where ground predators have been seen (short term) or kills have happened (long term) are remembered as risky; thirsty prey wait before walking to one and drink for less or more time there. Shaped by Valeix et al. 2009 (herbivores at Hwange waterholes); every radius, time and weight is illustrative, and the model has no lion."><input type="checkbox" id="sav-risk"> Waterhole risk memory (hypothesis: Valeix 2009) <output id="sav-risk-out" class="muted" for="sav-risk"></output></label>
+    <label class="inl small" id="reef-confuse-label" hidden title="A labelled hypothesis, off by default: a hunting fish is less likely to commit to an attack on a fish in a larger school (the confusion effect). Direction from Duffield &amp; Ioannou 2017 (Sci Rep); school size here is the model's 25 m same-species group, and the curve is illustrative."><input type="checkbox" id="reef-confuse"> Schooling confusion (hypothesis: Duffield &amp; Ioannou 2017) <output id="reef-confuse-out" class="muted" for="reef-confuse"></output></label>
+    <!-- river feature controls (src/river/wire.js): turbidity and the river clock; kept apart from the look builder's river-view block -->
+    <span id="riv-feature-ctl" hidden>
+      <label class="wind" for="riv-ntu" title="Water turbidity in NTU, 2 to 100 (default 25, illustrative for an Upper Mississippi pool). Fish see predators less far as it rises, so the chemical cue could carry more of the warning (the optional Turbid water toggle; Ferrari, Wisenden and Chivers 2010).">Turbidity
+        <input id="riv-ntu" type="range" min="2" max="100" step="1" value="25">
+        <output id="riv-ntuv" for="riv-ntu">25 NTU</output>
+      </label>
+      <span class="seg" id="riv-tod" role="group" aria-label="River time of day" title="River clock: sets the time of day now; it then runs at simulation speed. Walleye and catfish hunt and feed by night, eagles peak after sunrise (Mersmann 1989).">
+        <button id="riv-day" type="button" aria-pressed="false">Day</button><button id="riv-dusk" type="button" aria-pressed="false">Dusk</button><button id="riv-night" type="button" aria-pressed="false">Night</button>
+      </span>
+      <span class="muted small" id="riv-clock" role="status"></span>
+    </span>
+    <span id="riv-view-ctl" hidden class="small"><label class="inl small" title="2-D: arrows sampled from the flow field (length by speed). 3-D: animated flow lines on the water, always moving at the true current."><input type="checkbox" id="riv-arrows" checked> Flow arrows / lines</label> <label class="inl small" title="Soft coloured streaks where the alarm cue is above its response threshold, coloured by the sender's family (violet minnows, orange suckers, gold catfish, green dye), opacity by concentration."><input type="checkbox" id="riv-streaks" checked> Cue streaks</label> <label class="inl small" title="2-D: cumulative time each 20 m cell has spent above the cue threshold, yellow to red (accumulated in your browser from the plume)."><input type="checkbox" id="riv-heat"> Cue heat map</label> <label class="inl small" title="3-D: make the water see-through and tint the scene below it, so the schools, the bed and the weedbeds read. Lets the camera go under the surface."><input type="checkbox" id="riv-cut"> Underwater cut-away</label> <span class="muted small">Shift-click water: release a cue puff. Alt/Option-click water: release a visible dye puff, then watch the current carry it.</span></span>
+    <span id="mg-ctl" hidden class="small"><label class="wind" for="mg-spring" title="Spring-neap setting, 0 neap to 1 spring: spring tides expose and flood more ground (the salt pan floods only near springs). A setting, not advanced in a run."><span>Spring-neap</span>
+      <input id="mg-spring" type="range" min="0" max="1" step="0.05" value="0.5">
+      <output id="mg-springv" for="mg-spring">0.50</output>
+    </label>
+    <label class="wind" for="mg-hour" title="Tide hour: scrub the tide to any point of the 12.4 h cycle (an hour of model time passes each minute of run time). Low water starts the run."><span>Tide hour</span>
+      <input id="mg-hour" type="range" min="0" max="12.4" step="0.1" value="0">
+      <output id="mg-hourv" for="mg-hour"></output>
+    </label>
+    <label class="inl small" title="Distance-aware: a counterfactual rule in which crabs judge threat by the true distance of the predator instead of retinal elevation, size and speed (hypothesis toggle)."><input type="checkbox" id="mg-dist"> Distance-aware</label>
+    <label class="inl small" title="Habituation: crabs learn to ignore a harmless flyer shape and approach direction they have seen repeatedly (stimulus-specific). Off, the response never falls."><input type="checkbox" id="mg-hab" checked> Habituation</label>
+    <label class="inl small" title="Copying: a crab that sees neighbours run is itself more likely to run, with no predator in view. Off, crabs respond only to what they see themselves."><input type="checkbox" id="mg-copy" checked> Copying neighbours</label>
+    <label class="inl small" title="Tide line: the water edge on the 2-D map."><input type="checkbox" id="mg-tide" checked> Tide line</label>
+    <label class="inl small" title="Fiddler colony outlines with their burrow counts."><input type="checkbox" id="mg-colonies" checked> Colonies</label>
+    <label class="inl small" title="Escape-stage marks per crab: froze, running home, at the burrow mouth, down."><input type="checkbox" id="mg-stages" checked> Escape stages</label>
+    <label class="inl small" title="Recent overhead passes, blue if harmless and red if dangerous, with the number of crabs that responded."><input type="checkbox" id="mg-passes" checked> Overhead passes</label>
+    <label class="inl small" title="2-D: the fear map, seconds lost to escapes in each cell (decaying): pale yellow a little, dark red a lot."><input type="checkbox" id="mg-fear"> Fear map</label></span>
+    <span id="te-ctl" hidden class="small"><label class="inl small" title="Season of the fire: the early dry season burns cool and patchy (head 0.3 m/s, flames under a metre); the late dry season burns hot, fast and complete (head 0.7 m/s, flames about 3 m, spot fires)."><span>Season</span>
+      <select id="te-season" aria-label="Fire season"><option value="early-dry">Early dry</option><option value="late-dry">Late dry</option></select></label>
+    <label class="wind" for="te-wdir" title="Direction the wind blows toward (compass degrees, 0 north, 90 east). The fire's head runs downwind and the smoke leans that way."><span>Wind to</span>
+      <input id="te-wdir" type="range" min="0" max="359" step="5" value="315">
+      <output id="te-wdirv" for="te-wdir"></output>
+    </label>
+    <label class="wind" for="te-wspd" title="Wind speed (m/s): faster wind drives a faster head and a flatter plume."><span>Wind speed</span>
+      <input id="te-wspd" type="range" min="0" max="12" step="0.5" value="3.5">
+      <output id="te-wspdv" for="te-wspd"></output>
+    </label>
+    <label class="inl small" title="A labelled hypothesis, off by default: black kites, whistling kites and brown falcons carry burning sticks and start spot fires ahead of the front (reported by Bonta et al. 2017; contested)."><input type="checkbox" id="te-hawks"> Firehawks</label>
+    <label class="inl small" title="Dingoes present: feral cats avoid them, so fewer cats work a fresh scar."><input type="checkbox" id="te-dingo" checked> Dingoes</label>
+    <label class="inl small" title="2-D: the burn raster (unburnt tan, burning orange, burnt black greying with age, green regrowth)."><input type="checkbox" id="te-burn" checked> Burn raster</label>
+    <label class="inl small" title="The glowing fire front."><input type="checkbox" id="te-front" checked> Fire front</label>
+    <label class="inl small" title="Smoke plume outlines, leaning downwind."><input type="checkbox" id="te-smoke" checked> Smoke</label>
+    <label class="inl small" title="Firehawk stick-carry arrows (when Firehawks is on)."><input type="checkbox" id="te-sticks" checked> Stick carries</label>
+    <span class="muted small">Shift-click the ground to light a fire.</span></span>
+    <span id="des-ctl" hidden class="small"><label class="wind" for="des-moon" title="Moon phase: 0 new moon, 0.5 full moon, 1 new again. Sets the moonlight on the ground, the owls' and sidewinders' hunting efficiency and (with the moon effect on) the rodents' use of open ground.">Moon phase
+      <input id="des-moon" type="range" min="0" max="1" step="0.05" value="0.5">
+      <output id="des-moonv" for="des-moon">0.50 (full)</output>
+    </label> <span class="muted small" id="des-hour" role="status" title="Model clock hour (illustrative: one model hour per minute of run time at normal speed)"></span>
+    <label class="inl small" title="Moon effect: on, owls hunt better and sidewinders worse in bright moonlight, and moon-shy rodents leave open ground (field records disagree, so this is a toggle: Kotler 1991, Bleicher 2018 for the owl and sidewinder direction)."><input type="checkbox" id="des-moon-on" checked> Moon effect</label>
+    <label class="inl small" title="Infrared signal: a squirrel that flags its tail at a pit viper also heats it, which the snake reads through its facial pits. Off, the flag is visual only (Rundus 2007)."><input type="checkbox" id="des-ir" checked> Infrared signal</label>
+    <label class="inl small" title="2-D: the giving-up-density map, seed left in each patch when foragers quit it: dark violet where it was worked down (used, fearless), bright yellow where it was left (feared)."><input type="checkbox" id="des-gud"> GUD map</label>
+    <label class="inl small" title="Drum ripples, tail-flag markers and the ambush sites of snakes, in both views."><input type="checkbox" id="des-signals" checked> Signals and snakes</label></span>
+    <label class="inl small" id="amz-classes-label" hidden title="Amazon: titis, capuchins, tamarins and trumpeters give different calls to aerial threats, ground threats and snakes (Cäsar 2012, Wheeler 2010, Seddon 2002), and receivers respond to the class: aerial, down into cover; ground, up; snake, a mob. Off: one undifferentiated alarm that always means drop into cover."><input type="checkbox" id="amz-classes" checked> Alarm classes</label>
+    <label class="inl small" id="amz-false-label" hidden title="Amazon: the shrike-tanager and the antshrikes sometimes sound a false alarm when competing for flushed prey (Munn 1986, abstract), and receivers believe a caller less as its false alarms add up. Rates illustrative."><input type="checkbox" id="amz-false" checked> False alarms</label>
+    <label class="inl small" id="canopy-label" hidden title="Amazon: show or hide the canopy crowns in the 3-D view, so the understory flocks and tamarins can be seen"><input type="checkbox" id="canopy" checked> Canopy</label>
+    <label class="inl small" title="Predators hunt, groups share vigilance, hungry animals take more risk (values illustrative)"><input type="checkbox" id="eco" checked> Hunting and groups</label>
+    <label class="inl small" title="A labelled what-if layer (off by default): grazers eat grass, grass regrows, and births, deaths and starvation change head-counts. One simulated second stands for 10 minutes of grazing. Every value is illustrative; it makes no cascade claim."><input type="checkbox" id="dyn"> Ecosystem dynamics (what-if)</label>
+    <label class="inl small" title="Shade the 2-D map by grass biomass: tan is bare, yellow-green is full (needs ecosystem dynamics; 2-D only)"><input type="checkbox" id="grass" disabled> Grass</label>
+    <nav id="lm" aria-label="Landmarks">
+      <a class="lmk" href="#colony">Colony</a>
+      <a class="lmk" href="#pool">Pool</a>
+      <a class="lmk" href="#breaks">Breaks</a>
+      <a class="lmk" href="#frame">Whole frame</a>
+    </nav>
+    <span class="gs" role="group" aria-labelledby="gs-label">
+      <span id="gs-label">Ground surface:</span>
+      <span class="seg">
+        <button id="gs-modelled" type="button" aria-pressed="false" title="Procedurally generated ground (default). Reloads the page.">modelled</button><button id="gs-measured" type="button" aria-pressed="false" title="Measured USGS 3DEP bare-earth ground away from the creek; everything on it stays modelled. Reloads the page.">measured (USGS 3DEP)</button>
+      </span>
+      <span id="gs-note" class="muted small" role="status" hidden></span>
+    </span>
+    <span class="gs" role="group" aria-labelledby="bm-label">
+      <span id="bm-label">Biome:</span>
+      <span class="seg">
+        <button id="bm-plains" type="button" aria-pressed="false" title="Great Plains community (default). Reloads the page.">Great Plains</button><button id="bm-savanna" type="button" aria-pressed="false" title="The same model and ground with the savanna equivalent of each species. Reloads the page.">Savanna</button><button id="bm-reef" type="button" aria-pressed="false" title="A Caribbean reef: fish, sharks, rays and a dolphin, with underwater sound, smell and electric cues. Reloads the page.">Caribbean reef</button><button id="bm-amazon" type="button" aria-pressed="false" title="A Manu-type lowland rainforest: understory bird flocks with antshrike sentinels, a tamarin group, a canopy alarm relay and a bicolored hawk. Synthetic forest; directions from RESEARCH §16, magnitudes illustrative. Reloads the page.">Amazon</button><button id="bm-arctic" type="button" aria-pressed="false" title="A Bylot-type Arctic tundra valley: a snowpack that melts, lemmings under it, an arctic fox that listens and plunges, an ermine that hunts inside the snow, snowy owls and nesting geese. Synthetic valley; directions from RESEARCH §17, magnitudes illustrative. Reloads the page.">Arctic tundra</button><button id="bm-river" type="button" aria-pressed="false" title="An Upper Mississippi floodplain reach: minnows, shiners and suckers that carry an injury-released alarm cue, a current that carries it downstream only, pike drawn up the streak, and eagles, ospreys, herons and cormorants hunting from above. Synthetic reach; directions from RESEARCH §18, magnitudes illustrative. Reloads the page.">Upper Mississippi</button><button id="bm-desert" type="button" aria-pressed="false" title="A Sonoran desert flat: kangaroo rats that foot-drum and squirrels that flag their tails at rattlesnakes, a hungry snake that homes on the drum, owls and snakes that split the night by moonlight, and giving-up densities as the measured landscape of fear. Synthetic site; directions from RESEARCH §19, magnitudes illustrative. Reloads the page.">Sonoran desert</button><button id="bm-mangrove" type="button" aria-pressed="false" title="A tropical mangrove delta: fiddler crabs, soldier crabs and mudskippers that judge a bird by how high, big and fast its image moves and not by how far it is, a tide that exposes and floods the flat twice a day and swaps the hunters, harmless pelicans that crabs learn to ignore, and terns, herons, egrets, mud crabs, fish and a crocodile. Synthetic site; directions from RESEARCH §20, magnitudes illustrative. Reloads the page.">Mangrove delta</button><button id="bm-topend" type="button" aria-pressed="false" title="A Kakadu-type Top End savanna in the dry season: a grass fire that crosses the frame, smoke and the front as cues that raptors (black and whistling kites, brown falcon) read, feral cats drawn to fresh scars, dingoes that cats avoid, early-dry (cool, patchy) against late-dry (hot, complete) burns, and an optional firehawk stick-carrying hypothesis. Synthetic site; directions from RESEARCH §22, magnitudes illustrative. Reloads the page.">Top End savanna</button> <a id="bm-ecotone" class="small" href="./ecotone.html" title="Plains and desert side by side, meeting at a shared edge: alarm calls near the edge are heard across it (a labelled hypothesis; ecotone study phase 5).">Plains + desert</a>
+      </span>
+    </span>
+    <button id="about" type="button">Disclaimer</button>
+  </div>
+</header>
+<div id="status" aria-live="off"></div>
+<div id="amz-panel" class="small muted" hidden aria-live="off"></div>
+<div id="amz-legend" class="small muted" hidden></div>
+<div id="arc-panel" class="small muted" hidden aria-live="off"></div>
+<div id="arc-legend" class="small muted" hidden></div>
+<div id="riv-panel" class="small muted" hidden aria-live="off"></div>
+<div id="riv-legend" class="small muted" hidden></div>
+<div id="mg-panel" class="small muted" hidden aria-live="off"></div>
+<div id="mg-legend" class="small muted" hidden></div>
+<div id="te-panel" class="small muted" hidden aria-live="off"></div>
+<div id="te-legend" class="small muted" hidden></div>
+<div id="des-panel" class="small muted" hidden aria-live="off"></div>
+<div id="des-legend" class="small muted" hidden></div>
+<div id="dyn-note" class="muted small" hidden>What-if layer: grass, births and deaths are illustrative; 1 s = 10 min of grazing. Not a cascade claim (Disclaimer).</div>
+
+<main id="layout">
+  <section id="stage" aria-label="Map">
+    <canvas id="map"></canvas>
+    <div id="v3"></div>
+    <canvas id="mini" aria-label="Minimap of the whole frame"></canvas>
+    <div id="zoomctl" role="group" aria-label="Zoom">
+      <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+      <input id="zoom" type="range" min="0" max="1000" step="1" value="0" aria-label="Zoom level" aria-orientation="vertical">
+      <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button id="zoom-sel" type="button" aria-label="Zoom to and follow the selected animal" title="Zoom to and follow the selected animal (press again to stop)" aria-pressed="false" disabled>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="4.5"/><path d="M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4"/></svg>
+      </button>
+    </div>
+  </section>
+  <aside id="side">
+    <section class="card" aria-label="Selected species"><h2>Selected animal</h2><div id="species"></div></section>
+    <section class="card" aria-label="Fear legend"><h2>Reading the fear overlays</h2><div id="fear-legend"></div></section>
+    <section class="card" aria-label="Mean fear by species"><h2>Mean fear by species</h2>
+      <canvas id="fear-chart" role="img" aria-label="Mean fear by species over the last 5 simulated minutes"></canvas>
+      <div id="fear-chart-legend" class="lgi-row small"></div>
+      <p class="muted small">Mean F of each species, sampled every simulated second for the last 5 minutes. Only species with fear above zero are drawn (up to 8). Dashed lines mark the alert and flight levels.</p>
+    </section>
+    <section class="card" id="pop-card" aria-label="Populations and grass" hidden><h2>Populations and grass</h2>
+      <canvas id="pop-chart" role="img" aria-label="Population of each species relative to when the what-if layer was switched on"></canvas>
+      <div id="pop-chart-legend" class="lgi-row small"></div>
+      <p class="small" id="veg-line" role="status"></p>
+      <p class="muted small">Each line is a species' head-count divided by its count when the layer was switched on (1.0 = start), sampled every 10 simulated seconds. Births, deaths and starvations also appear under Interactions. Illustrative; not a prediction.</p>
+    </section>
+    <section class="card" aria-label="Interactions"><h2>Interactions</h2><ul id="dom-log"></ul></section>
+    <section class="card"><details id="perf"><summary>Performance</summary>
+      <p class="muted small">Orbits the 3-D view for 8 s and times every frame. Target: 30 fps (PLAN).</p>
+      <div class="btns"><button id="bench" type="button">Measure 3-D performance</button></div>
+      <p id="bench-out" role="status" class="small"></p><p id="bench-save" role="status" class="note"></p>
+    </details></section>
+  </aside>
+</main>
+<footer id="disclaimer" aria-label="Disclaimer">
+  <details id="honesty"><summary>Disclaimer: what this model is and is not</summary><div id="honesty-body"></div></details>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
+<script type="module">
+  // A remembered "measured" ground choice must never leave the page unusable on every visit. If loading fails while
+  // it is set (say the elevation file is missing from a deploy), forget the choice and reload on modelled ground.
+  try {
+    const { start } = await import('./src/ui.js');
+    start();
+  } catch (e) {
+    console.error(e);
+    try { if (localStorage.getItem('gpf-terrain')) { localStorage.removeItem('gpf-terrain'); location.reload(); } } catch (_) { /* storage blocked */ }
+  }
+</script>
+<script>
+  // Installable app (Chrome "Install page as app"): only on a real https/localhost top-level page, never in the claude.ai sandbox iframe. Silent on failure.
+  try {
+    if ('serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icons/apple-touch-icon.png']]) {
+        const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l);
+      }
+      addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    }
+  } catch (_) { /* no service worker: the page works as before */ }
+</script>
