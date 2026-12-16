@@ -1,0 +1,192 @@
+/* Alternative page styles (1.23.0), chosen in the drawer's Appearance group or with ?style=. Each is scoped to
+   :root[data-style="…"] and redefines the shell tokens; the shared tokens (--bg, --panel, --fg, --muted, --line, --accent,
+   --fear, --ok) also restyle the 2-D canvas letterbox and legend and the 3-D clear colour, which re-read them every 500 ms.
+   "clean" (no data-style) is src/shell.css alone; "atlas" is the default (the head script in index.html sets it). */
+
+/* =====================================================================================================
+   NOTEBOOK: a naturalist's field journal. Paper, ink, serif type, ruled lines, tick boxes, no shadows.
+   ===================================================================================================== */
+:root[data-style="notebook"] {
+  --bg: #f3eee2; --panel: #fbf8ef; --fg: #2a2318; --muted: #6e6350; --line: rgba(42,35,24,0.32);
+  --accent: #8b3a12; --fear: #c2410c; --ok: #4a6a28;
+  --s-hair: rgba(42,35,24,0.2); --s-sunken: rgba(42,35,24,0.05); --s-hover: rgba(139,58,18,0.07);
+  --s-shadow: none; --s-pop: 0 10px 30px -10px rgba(42,35,24,0.35); --s-glass: rgba(251,248,239,0.92);
+  --s-r: 3px; --s-r-sm: 2px; --ink-rule: rgba(42,35,24,0.06); color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="notebook"]:not([data-theme="light"]) {
+    --bg: #1c1812; --panel: #241f17; --fg: #eee4cf; --muted: #b0a184; --line: rgba(238,228,207,0.3);
+    --accent: #e3a04e; --fear: #ff8a4c; --ok: #a8c27a; --s-hair: rgba(238,228,207,0.14); --s-sunken: rgba(238,228,207,0.05);
+    --s-hover: rgba(227,160,78,0.08); --s-glass: rgba(36,31,23,0.92); --ink-rule: rgba(238,228,207,0.035); color-scheme: dark;
+  }
+}
+:root[data-style="notebook"][data-theme="dark"] {
+  --bg: #1c1812; --panel: #241f17; --fg: #eee4cf; --muted: #b0a184; --line: rgba(238,228,207,0.3);
+  --accent: #e3a04e; --fear: #ff8a4c; --ok: #a8c27a; --s-hair: rgba(238,228,207,0.14); --s-sunken: rgba(238,228,207,0.05);
+  --s-hover: rgba(227,160,78,0.08); --s-glass: rgba(36,31,23,0.92); --ink-rule: rgba(238,228,207,0.035); color-scheme: dark;
+}
+[data-style="notebook"] body { font: 14.5px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif, serif;
+  background-image: linear-gradient(var(--ink-rule) 1px, transparent 1px); background-size: 100% 26px; }
+[data-style="notebook"] h1 { font-size: 19px; font-weight: 600; letter-spacing: 0; }
+[data-style="notebook"] #biome-btn { font-style: italic; }
+[data-style="notebook"] .logo { color: var(--fg); }
+[data-style="notebook"] #bar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 3px double var(--s-hair); }
+[data-style="notebook"] .chip { border-radius: 2px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; }
+[data-style="notebook"] .grp > h2, [data-style="notebook"] .card > h2, [data-style="notebook"] .card > details > summary {
+  font-size: 15px; font-weight: 600; font-style: italic; letter-spacing: 0; text-transform: none; color: var(--fg);
+  padding-bottom: 4px; border-bottom: 1px solid var(--s-hair); }
+[data-style="notebook"] .grp { border-bottom: 0; padding-bottom: 6px; }
+[data-style="notebook"] .card { border-color: var(--line); background: var(--panel); }
+[data-style="notebook"] #stage { border-radius: 2px; border: 1px solid var(--line); outline: 6px solid var(--panel); outline-offset: 0;
+  box-shadow: 0 0 0 7px var(--line); margin: 7px; }
+[data-style="notebook"] button, [data-style="notebook"] select, [data-style="notebook"] .lmk { font-family: inherit; font-size: 13.5px; }
+[data-style="notebook"] button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+[data-style="notebook"] .seg { background: transparent; border: 1px solid var(--line); padding: 0; gap: 0; }
+[data-style="notebook"] .seg button { border-radius: 0; border-left: 1px solid var(--s-hair); }
+[data-style="notebook"] .seg button:first-child { border-left: 0; }
+[data-style="notebook"] .seg button[aria-pressed="true"] { background: var(--s-hover); box-shadow: none; color: var(--accent); }
+[data-style="notebook"] .seg button[aria-pressed="true"]::after { display: none; }
+[data-style="notebook"] #run { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+[data-style="notebook"] #playpause[aria-pressed="true"] { color: var(--panel); }
+/* tick boxes instead of switches */
+[data-style="notebook"] input[type="checkbox"] { width: 17px; height: 17px; border-radius: 2px; background: transparent; border: 1.5px solid var(--fg); }
+[data-style="notebook"] input[type="checkbox"]::before { top: 1px; left: 4.5px; width: 5px; height: 9px; border-radius: 0; background: none; box-shadow: none;
+  border: solid var(--accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg) scale(0); transform-origin: center; }
+[data-style="notebook"] input[type="checkbox"]:checked { background: transparent; }
+[data-style="notebook"] input[type="checkbox"]:checked::before { transform: rotate(45deg) scale(1); }
+[data-style="notebook"] .lmk { border-radius: 2px; border-style: dashed; }
+[data-style="notebook"] #zoomctl, [data-style="notebook"] #mini { border-radius: 2px; box-shadow: none; border-color: var(--line); }
+[data-style="notebook"] #status { font-style: italic; font-size: 13px; }
+[data-style="notebook"] .bm-grid > button, [data-style="notebook"] .bm-grid > a { border-radius: 2px; }
+[data-style="notebook"] .bm-grid > button::before, [data-style="notebook"] .bm-grid > a::before { border-radius: 50%; box-shadow: none; }
+[data-style="notebook"] #biome-pop { border-radius: 3px; border-color: var(--line); }
+[data-style="notebook"] .tag { border-radius: 2px; font-family: ui-monospace, Menlo, monospace; }
+
+/* =====================================================================================================
+   INSTRUMENT: a field-station console. Near-black glass, a measuring grid, monospace read-outs, corner ticks.
+   ===================================================================================================== */
+:root[data-style="instrument"] {
+  --bg: #e8edf0; --panel: #f6f9fa; --fg: #0c1a21; --muted: #56707c; --line: rgba(12,26,33,0.3);
+  --accent: #00806c; --fear: #e0461f; --ok: #00806c;
+  --s-hair: rgba(12,60,80,0.16); --s-sunken: rgba(12,60,80,0.05); --s-hover: rgba(0,128,108,0.08);
+  --s-shadow: none; --s-pop: 0 0 0 1px var(--s-hair), 0 20px 50px -20px rgba(0,30,40,0.4); --s-glass: rgba(246,249,250,0.86);
+  --s-r: 3px; --s-r-sm: 2px; --grid: rgba(12,60,80,0.06); --glow: transparent; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="instrument"]:not([data-theme="light"]) {
+    --bg: #06090c; --panel: #0c1116; --fg: #d5e4ea; --muted: #7b8f99; --line: rgba(150,210,230,0.3);
+    --accent: #36f0cc; --fear: #ff5b36; --ok: #36f0cc; --s-hair: rgba(120,200,230,0.14); --s-sunken: rgba(120,200,230,0.05);
+    --s-hover: rgba(54,240,204,0.08); --s-glass: rgba(12,17,22,0.82); --grid: rgba(120,200,230,0.05); --glow: rgba(54,240,204,0.45); color-scheme: dark;
+  }
+}
+:root[data-style="instrument"][data-theme="dark"] {
+  --bg: #06090c; --panel: #0c1116; --fg: #d5e4ea; --muted: #7b8f99; --line: rgba(150,210,230,0.3);
+  --accent: #36f0cc; --fear: #ff5b36; --ok: #36f0cc; --s-hair: rgba(120,200,230,0.14); --s-sunken: rgba(120,200,230,0.05);
+  --s-hover: rgba(54,240,204,0.08); --s-glass: rgba(12,17,22,0.82); --grid: rgba(120,200,230,0.05); --glow: rgba(54,240,204,0.45); color-scheme: dark;
+}
+[data-style="instrument"] body { font-size: 13px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px; background-attachment: fixed; }
+[data-style="instrument"] h1, [data-style="instrument"] #status, [data-style="instrument"] .chip, [data-style="instrument"] output,
+[data-style="instrument"] .grp > h2, [data-style="instrument"] .card > h2, [data-style="instrument"] .card > details > summary,
+[data-style="instrument"] button, [data-style="instrument"] select, [data-style="instrument"] .lmk, [data-style="instrument"] .val,
+[data-style="instrument"] #bm-label, [data-style="instrument"] .tag {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+[data-style="instrument"] h1 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; }
+[data-style="instrument"] .title .sub { font-size: 11px; }
+[data-style="instrument"] .logo { color: var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
+[data-style="instrument"] #bar { background: color-mix(in srgb, var(--panel) 88%, transparent); border-bottom: 1px solid var(--s-hair); }
+[data-style="instrument"] button, [data-style="instrument"] select, [data-style="instrument"] .lmk { font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: .06em; background: transparent; border-radius: 2px; }
+[data-style="instrument"] select { background: var(--panel); }
+[data-style="instrument"] button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); text-shadow: 0 0 8px var(--glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+[data-style="instrument"] .seg { background: transparent; border-radius: 2px; padding: 0; gap: 0; }
+[data-style="instrument"] .seg button { border-radius: 0; }
+[data-style="instrument"] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 -2px 0 var(--accent); }
+[data-style="instrument"] .seg button[aria-pressed="true"]::after { display: none; }
+[data-style="instrument"] #run { background: var(--accent); border-color: var(--accent); color: var(--bg); box-shadow: 0 0 14px -2px var(--glow); }
+[data-style="instrument"] #playpause[aria-pressed="true"] { color: var(--bg); }
+/* corner ticks on cards and the stage */
+[data-style="instrument"] .card, [data-style="instrument"] #stage {
+  --t: color-mix(in srgb, var(--accent) 70%, transparent);
+  background-color: var(--panel);
+  background-image: linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)),
+    linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t));
+  background-repeat: no-repeat;
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  border-radius: 2px; border-color: var(--s-hair); }
+[data-style="instrument"] #stage { background-color: var(--bg); }
+[data-style="instrument"] .grp > h2, [data-style="instrument"] .card > h2, [data-style="instrument"] .card > details > summary { color: var(--accent); font-size: 10.5px; letter-spacing: .14em; }
+[data-style="instrument"] .grp > h2::before, [data-style="instrument"] .card > h2::before { content: '// '; opacity: .55; }
+[data-style="instrument"] .grp { border-bottom-style: dashed; }
+[data-style="instrument"] input[type="checkbox"] { border-radius: 2px; height: 14px; width: 28px; background: var(--s-sunken); box-shadow: inset 0 0 0 1px var(--s-hair); }
+[data-style="instrument"] input[type="checkbox"]::before { top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 1px; background: var(--muted); box-shadow: none; }
+[data-style="instrument"] input[type="checkbox"]:checked { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-style="instrument"] input[type="checkbox"]:checked::before { background: var(--accent); box-shadow: 0 0 6px var(--glow); transform: translateX(14px); }
+[data-style="instrument"] #zoomctl, [data-style="instrument"] #mini { border-radius: 2px; box-shadow: none; }
+[data-style="instrument"] #zoomctl button { border-radius: 2px; }
+[data-style="instrument"] .live { border-radius: 1px; background: var(--accent); box-shadow: 0 0 8px var(--glow); }
+[data-style="instrument"] #status { color: var(--fg); font-size: 11.5px; letter-spacing: .02em; }
+[data-style="instrument"] .bm-grid > button, [data-style="instrument"] .bm-grid > a { border-radius: 2px; text-transform: none; letter-spacing: 0; font-family: inherit; }
+[data-style="instrument"] .bm-grid b { font-family: ui-monospace, Menlo, monospace; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
+[data-style="instrument"] .bm-grid > button::before, [data-style="instrument"] .bm-grid > a::before { border-radius: 1px; }
+[data-style="instrument"] #biome-pop { border-radius: 3px; background: var(--panel); }
+[data-style="instrument"] #biome-btn { text-transform: uppercase; }
+[data-style="instrument"] .bar i { background: linear-gradient(90deg, var(--accent), var(--fear)); }
+[data-style="instrument"] kbd { border-radius: 2px; }
+
+/* =====================================================================================================
+   ATLAS: the map is the page. Full-bleed stage under a floating glass bar; panels float over the map.
+   ===================================================================================================== */
+:root[data-style="atlas"] {
+  --bg: #dde5e8; --panel: #ffffff; --fg: #0f1d24; --muted: #51656f; --line: rgba(15,29,36,0.28);
+  --accent: #0e6e8c; --fear: #e04812; --ok: #0e7a5f;
+  --s-hair: rgba(15,29,36,0.1); --s-glass: rgba(255,255,255,0.66); --s-r: 16px; --s-r-sm: 9px;
+  --s-shadow: 0 1px 1px rgba(10,30,40,0.05), 0 10px 30px -10px rgba(10,30,40,0.25);
+  --s-pop: 0 24px 60px -16px rgba(10,30,40,0.45); --float: 12px; --side-w: 340px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="atlas"]:not([data-theme="light"]) {
+    --bg: #0a1216; --panel: #111d23; --fg: #e3eef2; --muted: #8fa5ae; --line: rgba(255,255,255,0.28); --accent: #6cd3f0;
+    --s-hair: rgba(255,255,255,0.1); --s-glass: rgba(14,26,32,0.66); --s-shadow: 0 10px 30px -10px rgba(0,0,0,0.6); color-scheme: dark;
+  }
+}
+:root[data-style="atlas"][data-theme="dark"] {
+  --bg: #0a1216; --panel: #111d23; --fg: #e3eef2; --muted: #8fa5ae; --line: rgba(255,255,255,0.28); --accent: #6cd3f0;
+  --s-hair: rgba(255,255,255,0.1); --s-glass: rgba(14,26,32,0.66); --s-shadow: 0 10px 30px -10px rgba(0,0,0,0.6); color-scheme: dark;
+}
+@media (min-width: 901px) {
+  [data-style="atlas"] body { display: block; height: 100vh; overflow: hidden; }
+  [data-style="atlas"] #bar, [data-style="atlas"] #drawer, [data-style="atlas"] #side .card, [data-style="atlas"] .stagebar {
+    background: var(--s-glass); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+    border: 1px solid color-mix(in srgb, var(--panel) 50%, var(--s-hair)); box-shadow: var(--s-shadow); }
+  [data-style="atlas"] #bar { position: fixed; top: var(--float); left: var(--float); right: var(--float); z-index: 30; border-radius: 18px;
+    min-height: 58px; padding: 8px 12px 8px 14px; }
+  /* the map: everything below the bar, edge to edge */
+  [data-style="atlas"] #shell { display: block; height: auto; min-height: 0; }
+  [data-style="atlas"] #layout { display: block; padding: 0; }
+  [data-style="atlas"] #stage-col { position: fixed; inset: 0; z-index: 1; }
+  [data-style="atlas"] #stage { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; min-height: 0; }
+  [data-style="atlas"] .stagebar { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(var(--float) + 4px);
+    border-radius: 999px; padding: 6px 14px; max-width: calc(100% - 2 * var(--side-w)); }
+  [data-style="atlas"] #drawer { position: fixed; z-index: 26; top: calc(var(--float) * 2 + 58px); left: var(--float); bottom: auto;
+    max-height: calc(100vh - 58px - var(--float) * 3 - 250px); width: 300px; border-radius: 18px; padding: 14px 16px; visibility: visible; }
+  [data-style="atlas"] body.drawer-closed #drawer { display: none; }
+  [data-style="atlas"] #side { position: fixed; z-index: 26; top: calc(var(--float) * 2 + 58px); right: var(--float); bottom: var(--float);
+    width: var(--side-w); padding: 0 2px 0 0; }
+  [data-style="atlas"] #side .card { border-radius: 18px; }
+  /* map widgets move clear of the inspector */
+  [data-style="atlas"] #zoomctl { top: calc(var(--float) * 2 + 58px); right: calc(var(--side-w) + var(--float) * 2); background: var(--s-glass); border-radius: 14px; }
+  [data-style="atlas"] #mini { right: calc(var(--side-w) + var(--float) * 2); bottom: var(--float); border-radius: 14px; }
+  [data-style="atlas"] .seg { border-radius: 11px; }
+  [data-style="atlas"] .seg button { border-radius: 9px; }
+  [data-style="atlas"] #run { background: var(--accent); border-color: var(--accent); color: #fff; }
+  [data-style="atlas"] #biome-pop { inset: 86px auto auto var(--float); border-radius: 20px; background: var(--s-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+  [data-style="atlas"] .keys { display: none; }
+}
+@media (min-width: 901px) and (prefers-color-scheme: dark) { :root[data-style="atlas"]:not([data-theme="light"]) #run { color: #04212b; } }
+[data-style="atlas"][data-theme="dark"] #run { color: #04212b; }
