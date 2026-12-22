@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evolution lab</title>
+<meta name="claude:search" content="A simulation page that lets prairie dog alarm calling and vigilance evolve over generations. You set how often young stay in their family group, the extra risk of calling and the wind, then run generations and watch trait averages, a colony map coloured by calling tendency, and a kin-selection readout. Built on the Great Plains Fear model's own alarm engine; a population-genetics sandbox for altruism and Hamilton's rule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe3bf,#1d1a12);--panel:light-dark(#f8f0d8,#29251a);--ink:light-dark(#2a2216,#f1e8cf);--soft:light-dark(#6b5c40,#bcae8a);--sod:light-dark(#7a5a2e,#c79a5a);--grass:light-dark(#8a9a4a,#9fae5e);--alarm:#d2361e;--line:light-dark(#d6c597,#3d3726)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:24px;margin-bottom:10px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.draft{background:var(--alarm);color:#fff;padding:8px max(4vw,16px);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%}
+#map{background:var(--panel);border-radius:10px;aspect-ratio:16/10}
+.ctl{display:grid;gap:12px}
+label{display:grid;gap:2px;font-weight:500}
+label span{display:flex;justify-content:space-between;gap:8px}
+label output{font-variant-numeric:tabular-nums;color:var(--sod);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--sod)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--sod);background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--sod);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--alarm);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.fig{background:var(--panel);border-radius:8px;padding:10px 12px}
+.fig b{display:block;font:700 28px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.fig small{color:var(--soft);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+#chart{height:260px;background:var(--panel);border-radius:10px}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--soft);margin-top:6px}
+.key i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.bars div{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.bars s{display:block;height:14px;background:var(--alarm);border-radius:3px;text-decoration:none}
+.note{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+#status{font-size:14px;color:var(--soft);min-height:1.5em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="draft"><a href="./index.html" style="color:#fff">Back to the Great Plains Fear Model</a> · A what-if lab: magnitudes are illustrative.</div>
+
+<section class="band"><div class="wrap">
+<h1>Watch alarm calls and vigilance evolve</h1>
+<p style="margin-top:10px">Prairie dogs below inherit how much they scan, how readily they bark at a predator, and whether they bark more when coterie mates are near. Predators hunt, the Model's own alarm engine carries every bark, and survivors leave young in proportion to how well they ate, with diminishing returns once well fed.</p>
+<div class="top" style="margin-top:18px">
+  <div>
+    <svg id="map" viewBox="0 0 640 400" role="img" aria-label="Colony map: coteries of prairie dogs coloured by tendency to call"></svg>
+    <p class="note" style="margin-top:6px">Dots are prairie dogs, darker red barks more readily. The dashed ring is how far one bark carries at the current wind. Small grey marks are owls, larks and meadowlarks that eavesdrop.</p>
+  </div>
+  <div class="ctl">
+    <label for="phil"><span>Young that stay in their coterie <output id="philV"></output></span><input id="phil" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label for="cost"><span>Extra chance a caller is picked <output id="costV"></output></span><input id="cost" type="range" min="1" max="5" step="0.1" value="2.6"></label>
+    <label for="wind"><span>Wind (m/s) <output id="windV"></output></span><input id="wind" type="range" min="0" max="12" step="0.1" value="3.6"></label>
+    <label for="atk"><span>Attacks per generation <output id="atkV"></output></span><input id="atk" type="range" min="10" max="80" step="5" value="50"></label>
+    <div class="btns">
+      <button id="run" class="go">Run</button>
+      <button id="step">One generation</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div id="status">Loading the Model's modules…</div>
+  </div>
+</div>
+<div class="figs" id="figs"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap two">
+  <div>
+    <h2>Trait averages by generation</h2>
+    <svg id="chart" aria-label="Line chart of mean vigilance, calling and kin bias per generation"></svg>
+    <div class="key"><span><i style="background:var(--alarm)"></i>calling, c</span><span><i style="background:var(--sod)"></i>vigilance, v</span><span><i style="background:var(--grass)"></i>kin bias, k</span></div>
+  </div>
+  <div>
+    <h2>Hamilton's rule, as measured</h2>
+    <table><tbody id="ham"></tbody></table>
+    <h2 style="margin-top:18px">Calling tendency now</h2>
+    <div class="bars" id="hist"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>What a test run found</h2>
+<p>Eight runs of 120 generations at each setting, same parameters otherwise (caller cost 2.6, wind 3.6 m/s, 50 attacks per generation, 80 prairie dogs). Final mean calling tendency:</p>
+<div class="bars" id="test"></div>
+<p class="note">Young staying home averaged 0.48, young scattering 0.38, but the runs overlap and the gap could be chance (permutation test p about 0.31). Relatedness between coterie mates was about 0.18 against 0. Drift in a colony of 80 is as strong as the kin effect here, so a bigger colony or more runs would be needed to call it. Vigilance settled between 0.06 and 0.35 (mean about 0.22), around the Model's own floor of 0.15.</p>
+
+<h2 style="margin-top:24px">How it works and what is simplified</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Piece</th><th>Here</th><th>Basis</th></tr></thead>
+<tbody>
+<tr><td>Alarm spread</td><td>The Model's fear.js unchanged: received level, wind noise, danger D, eavesdropping reliability R, relays at fear 0.5, flight at 0.6</td><td>Model 1.22.1</td></tr>
+<tr><td>Genes</td><td>Vigilance v, calling c, kin bias k. Bark chance = (1 − k)c + k × share of nearby animals that are coterie mates</td><td>Kin-biased calling: Hoogland 1983</td></tr>
+<tr><td>Caller cost</td><td>A barking animal is 2.6 times as likely to be picked for 20 s</td><td>13% vs 5% stalked, Belding's ground squirrels (Sherman 1977); borrowed across species</td></tr>
+<tr><td>Predator choice</td><td>Model's targetWeight, scaled down for watchful prey</td><td>Direction: FitzGibbon 1989 (cheetahs, gazelles)</td></tr>
+<tr><td>Capture</td><td>Model's captureProbability and burrow safety by hunter guild; an unaware target is 3 times easier</td><td>Raptor 10%: Cresswell 1996 via the Model; surprise factor illustrative</td></tr>
+<tr><td>Fitness</td><td>Survived × a saturating return on food, food / (food + K); food = (1 − v) × the Model's fear-slowed foraging rate</td><td>Asset protection: Clark 1994; foraging cost of fear: Brown and Kotler 2004; K illustrative</td></tr>
+<tr><td>Hearing vs seeing</td><td>An animal that sees the predator runs at once; one that only hears a bark needs 2 × (1 − v) s to find the threat first</td><td>Direction: Lima and Bednekoff 1999; size illustrative</td></tr>
+<tr><td>Breeding</td><td>Asexual, non-overlapping generations, constant N; parents drawn by fitness across the colony; young settle at home with the slider's chance</td><td>Sexless stand-in for female philopatry (Hoogland 1995)</td></tr>
+<tr><td>Relatedness r</td><td>Correlation of c between coterie mates</td><td>Regression relatedness (Queller 1992)</td></tr>
+<tr><td>Selection S</td><td>cov(w, z) / mean w per trait</td><td>Robertson–Price identity (Price 1970)</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">Positions, speeds, attack starts, concealment and surprise are illustrative, chosen so predators sometimes win. Each generation lasts 50 attacks with 2 minutes of foraging between them, far shorter than a prairie dog's year.</p>
+</div></section>
+
+<script type="module">
+{
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $('status');
+  try { const u = new URL(location.href); if (u.searchParams.get('biome') !== 'plains') { u.searchParams.set('biome', 'plains'); history.replaceState(null, '', u); } } catch (e) { /* sandbox may refuse; checked below */ }
+  const TEST = [
+    ...[0.20, 0.30, 0.34, 0.45, 0.47, 0.58, 0.74, 0.77].map((c, i) => ({ lab: `Stay 0.9, run ${i + 1}`, c })),
+    ...[0.04, 0.16, 0.35, 0.41, 0.41, 0.44, 0.57, 0.64].map((c, i) => ({ lab: `Stay 0, run ${i + 1}`, c })),
+  ];
+  $('test').innerHTML = TEST.map((t) => `<div style="grid-template-columns:9em minmax(0,1fr) 3em"><span>${t.lab}</span><s style="width:${t.c * 100}%"></s><span>${t.c.toFixed(2)}</span></div>`).join('');
+
+  const ui = { phil: ['philV', (v) => (+v).toFixed(2)], cost: ['costV', (v) => (+v).toFixed(1) + '×'], wind: ['windV', (v) => (+v).toFixed(1)], atk: ['atkV', (v) => v] };
+  for (const [k, [o, f]] of Object.entries(ui)) { const el = $(k); const show = () => { $(o).textContent = f(el.value); }; el.addEventListener('input', show); show(); }
+
+  let M, B, evo, timer = null;
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  function build() {
+    evo = M.createEvolution({ PHILOPATRY: +$('phil').value, CALLER_COST: +$('cost').value, ATTACKS_PER_GEN: +$('atk').value, windMs: +$('wind').value, seed: 20261215 });
+    drawAll();
+  }
+  function sync() {
+    if (!evo) return;
+    evo.setOption('PHILOPATRY', +$('phil').value); evo.setOption('CALLER_COST', +$('cost').value); evo.setOption('ATTACKS_PER_GEN', +$('atk').value); evo.setWind(+$('wind').value);
+    drawMap();
+  }
+  for (const k of ['phil', 'cost', 'atk', 'wind']) $(k).addEventListener('change', sync);
+  $('wind').addEventListener('input', () => { if (evo) { evo.setWind(+$('wind').value); drawMap(); } });
+
+  const red = (c) => `hsl(9 ${40 + 50 * c}% ${82 - 46 * c}%)`;
+  function drawMap() {
+    const svg = $('map'); const W = 640, H = 400, s = 1.25, cx = W / 2, cy = H / 2;
+    const range = M.maxAudibleRange(M.alarmCall(M.PD), +$('wind').value);
+    let h = `<rect width="${W}" height="${H}" fill="${css('--panel')}"/>`;
+    for (const c of evo.centres) h += `<circle cx="${cx + c.x * s}" cy="${cy + c.y * s}" r="${24 * s}" fill="${css('--grass')}" opacity=".28"/>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="${Math.min(900, range * s)}" fill="none" stroke="${css('--alarm')}" stroke-width="2" stroke-dasharray="6 6"/>`;
+    h += `<text x="${cx + 8}" y="${Math.max(16, cy - range * s - 6)}" font-size="14" fill="${css('--soft')}">one bark carries ${Math.round(range)} m</text>`;
+    for (const o of evo.others) h += `<circle cx="${cx + o.x * s}" cy="${cy + o.y * s}" r="3" fill="${css('--soft')}" opacity=".6"/>`;
+    for (const a of evo.population) h += `<circle cx="${cx + a.x * s}" cy="${cy + a.y * s}" r="5" fill="${red(a.g.c)}" stroke="${css('--ink')}" stroke-width=".6"/>`;
+    svg.innerHTML = h;
+  }
+  function drawChart() {
+    const svg = $('chart'); const W = svg.clientWidth || 600, H = svg.clientHeight || 260, pad = 34;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const hs = evo.history; const n = Math.max(10, hs.length);
+    const X = (i) => pad + (i / (n - 1)) * (W - pad - 10), Y = (v) => H - pad + 6 - v * (H - pad - 10);
+    let g = '';
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) g += `<line x1="${pad}" x2="${W - 10}" y1="${Y(t)}" y2="${Y(t)}" stroke="${css('--line')}"/><text x="4" y="${Y(t) + 4}" font-size="13" fill="${css('--soft')}">${t}</text>`;
+    g += `<text x="${W - 10}" y="${H - 6}" font-size="13" text-anchor="end" fill="${css('--soft')}">generation ${hs.length}</text>`;
+    const line = (key, col) => hs.length ? `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${hs.map((s, i) => `${X(i)},${Y(s.mean[key])}`).join(' ')}"/>` : '';
+    g += line('v', css('--sod')) + line('k', css('--grass')) + line('c', css('--alarm'));
+    svg.innerHTML = g;
+  }
+  const chartObs = new ResizeObserver(() => evo && drawChart()); chartObs.observe($('chart'));
+
+  function drawStats() {
+    const hs = evo.history; const s = hs[hs.length - 1];
+    const last = hs.slice(-10);
+    const avg = (f) => last.length ? last.reduce((a, x) => a + f(x), 0) / last.length : NaN;
+    const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '–');
+    const pop = evo.population; const mean = (k) => pop.reduce((a, x) => a + x.g[k], 0) / pop.length;
+    $('figs').innerHTML = [
+      ['Generation', evo.gen, 'run so far'],
+      ['Calling c', fmt(mean('c')), 'started at 0.50'],
+      ['Vigilance v', fmt(mean('v')), 'started at 0.30; Model floor 0.15'],
+      ['Kin bias k', fmt(mean('k')), 'started at 0'],
+      ['Deaths', s ? s.deaths : '–', 'of 80, last generation'],
+    ].map(([a, b, c]) => `<div class="fig"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join('');
+    const rows = [
+      ['Relatedness r', fmt(avg((x) => x.r)), 'c correlation between coterie mates, last 10 generations'],
+      ['Benefit B', fmt(avg((x) => x.B)), 'prairie dogs sent running per bark'],
+      ['Cost C', fmt(avg((x) => x.C), 3), 'extra death risk for an animal that barked, per attack it saw'],
+      ['Eavesdroppers', fmt(avg((x) => x.eaves)), 'owls, larks and meadowlarks sent running per bark'],
+      ['Selection on c', fmt(avg((x) => x.S.c), 4), 'Robertson–Price S, averaged; above 0 favours calling'],
+      ['Selection on v', fmt(avg((x) => x.S.v), 4), 'Robertson–Price S, averaged'],
+    ];
+    $('ham').innerHTML = rows.map(([a, b, c]) => `<tr><th>${a}</th><td><b>${b}</b><br><span class="note">${c}</span></td></tr>`).join('');
+    const hist = new Array(10).fill(0); for (const a of pop) hist[Math.min(9, Math.floor(a.g.c * 10))]++;
+    const mx = Math.max(...hist, 1);
+    $('hist').innerHTML = hist.map((v, i) => `<div><span>${(i / 10).toFixed(1)}</span><s style="width:${(v / mx) * 100}%"></s><span>${v}</span></div>`).join('');
+  }
+  function drawAll() { drawMap(); drawChart(); drawStats(); }
+
+  function one() { evo.runGeneration(); drawAll(); }
+  function loop() { if (!timer) return; const t0 = performance.now(); one(); statusEl.textContent = `Running: ${Math.round(performance.now() - t0)} ms per generation`; timer = setTimeout(loop, 16); }
+  $('run').addEventListener('click', () => {
+    if (!evo) return;
+    if (timer) { clearTimeout(timer); timer = null; $('run').textContent = 'Run'; statusEl.textContent = 'Paused'; }
+    else { timer = setTimeout(loop, 0); $('run').textContent = 'Pause'; }
+  });
+  $('step').addEventListener('click', () => { if (evo && !timer) { one(); statusEl.textContent = 'One generation done'; } });
+  $('reset').addEventListener('click', () => { if (!M) return; if (timer) { clearTimeout(timer); timer = null; $('run').textContent = 'Run'; } build(); statusEl.textContent = 'Reset to generation 0'; });
+
+  Promise.all([import('./src/evolution.js'), import('./src/fear.js'), import('./src/species.js'), import('./src/biome.js')]).then(([E, F, S, Bi]) => {
+    M = { ...E, maxAudibleRange: F.maxAudibleRange, alarmCall: S.alarmCall };
+    if (Bi.BIOME !== 'plains') { statusEl.textContent = `This copy loaded the ${Bi.BIOME} community, not the plains. Clear the saved biome or open with ?biome=plains.`; return; }
+    build(); statusEl.textContent = 'Ready: press Run, or one generation at a time';
+  }).catch((e) => { statusEl.textContent = 'Could not load the model files: ' + String(e.message || e); });
+}
+</script>
+</body>
+</html>

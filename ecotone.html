@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Great Plains Fear Model: plains + desert ecotone</title>
+<style>
+  :root { --bg: #f3f5f1; --fg: #17231f; --muted: #55655e; --line: rgba(23,35,31,0.28); --accent: #a8420a; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141a18; --fg: #e6ece8; --muted: #9aaba3; --line: rgba(230,236,232,0.25); --accent: #f08c4a; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  h1 { font-size: 15px; margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  button { font: inherit; padding: 2px 10px; }
+  #stat { flex-basis: 100%; }
+  main { display: flex; height: calc(100vh - 92px); min-height: 520px; }
+  .side { flex: 1 1 50%; display: flex; flex-direction: column; min-width: 0; }
+  .side h2 { font-size: 13px; margin: 4px 8px; }
+  .side iframe { flex: 1; border: 0; width: 100%; }
+  .seam { width: 6px; background: repeating-linear-gradient(180deg, var(--accent) 0 8px, transparent 8px 14px); }
+  @media (max-width: 900px) { main { flex-direction: column; height: auto; } .side iframe { height: 80vh; } .seam { width: auto; height: 6px; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plains + desert ecotone</h1>
+  <span class="small muted">Two biomes meet at a shared edge (orange). Alarm calls about a threat made within 800 m of the edge are heard across it.</span>
+  <label class="small" title="Cross-biome eavesdropping reliability (0 to 1): how much a prey animal trusts an alarm from the other community. No study measures alarms crossing a grassland-desert edge, so this is a labelled hypothesis (illustrative default 0.5).">Cross-edge trust
+    <input id="rx" type="range" min="0" max="1" step="0.05" value="0.5"> <output id="rxv" for="rx">0.50</output></label>
+  <button id="pp" type="button" aria-pressed="false">Pause both</button>
+  <a class="small" href="./index.html?biome=plains">Plains alone</a> <a class="small" href="./index.html?biome=desert">Desert alone</a>
+  <span id="stat" class="small muted" role="status">Loading both biomes...</span>
+</header>
+<main>
+  <section class="side"><h2>West: Great Plains</h2><iframe id="west" title="Great Plains biome" src="./index.html?biome=plains&amp;ecotone=west"></iframe></section>
+  <div class="seam" aria-hidden="true"></div>
+  <section class="side"><h2>East: Chihuahuan desert</h2><iframe id="east" title="Desert biome" src="./index.html?biome=desert&amp;ecotone=east"></iframe></section>
+</main>
+<script type="module">
+  import { PAIRS, seams, handOff, RX_DEFAULT } from './src/ecotone.js';
+  const [W, E] = PAIRS['plains+desert'];
+  const $ = (id) => document.getElementById(id);
+  let rx = RX_DEFAULT, paused = false;
+  $('rx').oninput = (e) => { rx = Number(e.target.value); $('rxv').textContent = rx.toFixed(2); };
+  const gpf = (id) => { try { return $(id).contentWindow.__gpf; } catch { return null; } };
+  const ready = () => new Promise((ok) => { const t = setInterval(() => { if (gpf('west')?.sim && gpf('east')?.sim) { clearInterval(t); ok(); } }, 200); });
+  await ready();
+  const sw = gpf('west').sim, se = gpf('east').sim;
+  const geo = seams(sw.animals(), se.animals());
+  const seen = { west: new WeakSet(), east: new WeakSet() };
+  const tally = { [`${W}>${E}`]: 0, [`${E}>${W}`]: 0, dropped: 0 };
+  const fresh = (sim, side) => { const C = sim.calls(), out = []; for (let k = C.length - 1; k >= 0; k--) { const e = C[k]; if (seen[side].has(e)) break; seen[side].add(e); out.push(e); } return out.reverse(); };
+  fresh(sw, 'west'); fresh(se, 'east'); // calls before the page joined them stay home
+  const spOf = (sim) => { const m = new Map(sim.animals().map((a) => [a.id, a.speciesId])); return (id) => m.get(id); };
+  $('pp').onclick = () => {
+    paused = !paused;
+    for (const id of ['west', 'east']) { const b = $(id).contentWindow.document.getElementById('playpause'); if (b && (b.textContent === 'Pause') === paused) b.click(); }
+    $('pp').textContent = paused ? 'Play both' : 'Pause both'; $('pp').setAttribute('aria-pressed', String(paused));
+  };
+  setInterval(() => { // about the harness's exchange interval (1 s of sim time at normal speed)
+    const cw = fresh(sw, 'west'), ce = fresh(se, 'east');
+    if (rx <= 0) return;
+    const a = handOff(cw, W, E, geo, 'west', rx, spOf(sw)), b = handOff(ce, E, W, geo, 'east', rx, spOf(se));
+    for (const ev of a.out) se.hearForeign(ev);
+    for (const ev of b.out) sw.hearForeign(ev);
+    tally[`${W}>${E}`] += a.out.length; tally[`${E}>${W}`] += b.out.length; tally.dropped += a.dropped + b.dropped;
+    $('stat').textContent = `Alarms heard across the edge: plains to desert ${tally[`${W}>${E}`]}, desert to plains ${tally[`${E}>${W}`]} · dropped (no equivalent threat on the other side, e.g. plains hawks: the desert model has no day raptor) ${tally.dropped} · plains time ${sw.time().toFixed(0)} s, desert ${se.time().toFixed(0)} s`;
+  }, 1000);
+  $('stat').textContent = 'Both biomes running. Alarms near the edge will be counted here.';
+</script>
+</body>
+</html>
